@@ -1,83 +1,95 @@
-# AD Marketplace Bot
+# Piar Data
 
-Telegram-бот — маркетплейс рекламы и взаимного пиара для владельцев каналов, ботов и чатов.
+Telegram-бот для маркетплейса рекламы и взаимного пиара: каталог проектов, сделки, отзывы, кошелек, проверки и админский контур.
 
 ## Стек
 
 - Python 3.11+
-- aiogram 3.26
-- SQLAlchemy 2.0 (async) + asyncpg
-- PostgreSQL 16
-- Redis 7 (FSM хранилище)
-- APScheduler (фоновые задачи)
-- Alembic (миграции)
-- Docker / Docker Compose
+- aiogram 3
+- SQLAlchemy 2 + asyncpg
+- PostgreSQL
+- Redis
+- APScheduler
+- Alembic
+- Docker Compose
 
-## Быстрый старт
+## Что умеет
+
+- каталог проектов и услуг
+- сделки и споры
+- избранное и отзывы
+- внутренний баланс и чеки
+- проверка и верификация проектов
+- админ-панель для модерации
+
+## Быстрый старт через Docker
 
 ```bash
-# 1. Клонировать и настроить
 cp .env.example .env
-# Заполнить BOT_TOKEN и ADMIN_IDS в .env
-
-# 2. Запустить через Docker Compose
 docker compose up -d
-
-# 3. Применить миграции
 docker compose exec bot alembic upgrade head
 ```
 
-## Запуск без Docker
+## Локальный запуск без Docker
 
 ```bash
-# Установить зависимости
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-
-# Поднять PostgreSQL и Redis локально, настроить .env
-
-# Применить миграции
+cp .env.example .env
 alembic upgrade head
-
-# Запустить бота
 python -m bot.main
 ```
 
-## Структура проекта
-
-```
-tg-marketplace/
-├── bot/
-│   ├── main.py              # точка входа
-│   ├── config.py             # pydantic-settings
-│   ├── db/
-│   │   ├── base.py           # engine, session, Base
-│   │   ├── models/           # SQLAlchemy модели
-│   │   └── repositories/     # репозитории (паттерн Repository)
-│   ├── handlers/             # aiogram роутеры
-│   │   └── admin/            # админ-панель
-│   ├── fsm/                  # FSM состояния
-│   ├── keyboards/            # inline-клавиатуры
-│   ├── services/             # бизнес-логика
-│   ├── middlewares/          # db session, ban check, tos check
-│   └── utils/                # константы, валидаторы, форматирование
-├── alembic/                  # миграции БД
-├── docker-compose.yml
-├── Dockerfile
-└── requirements.txt
-```
-
-## Команды бота
-
-**Пользователь:** `/start` `/menu` `/catalog` `/myprojects` `/mydeals` `/wallet` `/check` `/favorites` `/profile` `/report` `/list` `/appeal` `/settings` `/help`
-
-**Продавец:** `/addproject` `/editproject` `/addservice` `/team` `/verify` `/boost` `/analytics`
-
-**Администратор:** `/admin_panel` `/admin_disputes` `/admin_reports` `/admin_appeals` `/admin_user` `/admin_ban` `/admin_unban` `/admin_warn` `/admin_deal` `/admin_resolve` `/admin_verify` `/admin_setrate` `/admin_topup` `/admin_stats`
+Для локального запуска нужны PostgreSQL и Redis.
 
 ## Переменные окружения
 
-См. [.env.example](.env.example) — все настройки с описаниями.
+См. [.env.example](.env.example). Основные:
 
-## Внутренняя валюта
+- `BOT_TOKEN`
+- `DATABASE_URL`
+- `REDIS_URL`
+- `ADMIN_IDS`
 
-Все операции в ADcoin. Комиссии: 8% обычная, 4% PRO, 3% верифицированный+PRO. Чеки — 4% при создании.
+## Структура проекта
+
+```text
+.
+├── bot/
+│   ├── handlers/
+│   ├── services/
+│   ├── db/
+│   ├── keyboards/
+│   └── middlewares/
+├── alembic/
+├── Dockerfile
+├── docker-compose.yml
+└── requirements.txt
+```
+
+## Команды
+
+Пользовательские:
+
+- `/start`
+- `/menu`
+- `/catalog`
+- `/myprojects`
+- `/mydeals`
+- `/wallet`
+- `/favorites`
+- `/profile`
+
+Админские:
+
+- `/admin_panel`
+- `/admin_disputes`
+- `/admin_reports`
+- `/admin_user`
+- `/admin_ban`
+- `/admin_verify`
+
+## Примечание
+
+Внутренняя валюта проекта называется `ADcoin`. Комиссии и лимиты настраиваются через `.env`.
