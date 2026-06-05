@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0a0e14">
+  <title>Admin 1xDEP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0e14;
+      --surface: #141b26;
+      --surface2: #1c2636;
+      --border: #2a3548;
+      --accent: #00e676;
+      --accent-dim: rgba(0,230,118,.15);
+      --danger: #ff5252;
+      --warn: #ffc400;
+      --text: #eef2ff;
+      --muted: #7a8ba8;
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --safe-t: env(safe-area-inset-top, 0px);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html { height: 100%; }
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100%;
+      padding-top: var(--safe-t);
+      padding-bottom: calc(88px + var(--safe-b));
+    }
+
+    .top {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(10,14,20,.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px 10px;
+    }
+    .top h1 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: .06em;
+    }
+    .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .top a {
+      font-size: .8rem;
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    #status {
+      font-size: .75rem;
+      color: var(--accent);
+      margin-top: 6px;
+      min-height: 1em;
+    }
+    #status.error { color: var(--danger); }
+    .winner-chip {
+      display: none;
+      margin-top: 8px;
+      padding: 8px 12px;
+      background: rgba(255,196,0,.12);
+      border: 1px solid rgba(255,196,0,.35);
+      border-radius: 10px;
+      font-size: .85rem;
+      color: var(--warn);
+      font-weight: 600;
+    }
+    .winner-chip.show { display: block; }
+
+    main { padding: 12px 16px 16px; }
+
+    .add-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .add-box label {
+      display: block;
+      font-size: .7rem;
+      letter-spacing: .12em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .add-row {
+      display: flex;
+      gap: 8px;
+    }
+    .add-row input[type="text"] {
+      flex: 1;
+      min-width: 0;
+    }
+    .add-row input[type="number"] {
+      width: 64px;
+      text-align: center;
+    }
+    input {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1rem;
+      padding: 14px 12px;
+      outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+
+    .btn-add {
+      width: 100%;
+      margin-top: 10px;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #041208;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: .04em;
+    }
+    .btn-add:active { transform: scale(.98); opacity: .9; }
+
+    .section-title {
+      font-size: .7rem;
+      letter-spacing: .15em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab {
+      padding: 12px 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: .82rem;
+      font-weight: 700;
+      touch-action: manipulation;
+    }
+    .tab.active {
+      background: var(--accent-dim);
+      border-color: rgba(0,230,118,.45);
+      color: var(--accent);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .challenge-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+    }
+    .challenge-item span { flex: 1; font-weight: 600; font-size: .95rem; }
+    .challenge-del {
+      width: 44px; height: 44px;
+      border: none; border-radius: 10px;
+      background: rgba(255,82,82,.12);
+      color: var(--danger);
+      font-size: 1.2rem;
+      touch-action: manipulation;
+    }
+    .btn-spin {
+      width: 100%;
+      margin-top: 12px;
+      padding: 18px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #7c4dff, #e040fb);
+      color: #fff;
+      font-family: inherit;
+      font-size: 1.05rem;
+      font-weight: 800;
+      touch-action: manipulation;
+      box-shadow: 0 8px 28px rgba(124,77,255,.35);
+    }
+    .btn-spin:active { transform: scale(.98); }
+    .btn-spin:disabled { opacity: .45; transform: none; }
+    .last-challenge {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(124,77,255,.12);
+      border: 1px solid rgba(124,77,255,.35);
+      font-size: .9rem;
+      color: #ce93d8;
+      display: none;
+    }
+    .last-challenge.show { display: block; }
+    .last-challenge strong { display: block; color: #fff; font-size: 1.1rem; margin-top: 4px; }
+    body.tab-challenges { padding-bottom: calc(24px + var(--safe-b)); }
+    body.tab-challenges .dock { display: none; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="top-row">
+      <h1>1xDEP ADMIN</h1>
+      <a href="viewer.html" target="_blank">📺 Viewer</a>
+    </div>
+    <p id="status"></p>
+    <div class="winner-chip" id="winner-chip"></div>
+  </header>
+
+  <main>
+    <div class="tabs">
+      <button type="button" class="tab active" data-tab="vote">🗳 Hlasování</button>
+      <button type="button" class="tab" data-tab="challenges">🎯 Polosá zkoušek</button>
+    </div>
+
+    <div class="panel active" id="panel-vote">
+    <section class="add-box">
+      <label for="name">Nový účastník</label>
+      <div class="add-row">
+        <input id="name" type="text" placeholder="Jméno" autocomplete="off" enterkeyhint="done">
+        <input id="votes" type="number" value="0" min="0" inputmode="numeric">
+      </div>
+      <button type="button" class="btn-add" id="btn-add">+ Přidat</button>
+    </section>
+
+    <p class="section-title">Účastníci (<span id="count">0</span>)</p>
+    <p class="chance-hint">🎲 Šance výhry = váha losování (relativní, nemusí dát 100 % dohromady)</p>
+    <div id="list"></div>
+    <p id="empty" style="text-align:center;color:var(--muted);padding:24px;display:none;">Zatím nikdo — přidej jméno výše</p>
+    </div>
+
+    <div class="panel" id="panel-challenges">
+      <section class="add-box">
+        <label for="challenge-input">Nová zkouška / disciplína</label>
+        <input id="challenge-input" type="text" placeholder="Např. Běh, Kliky, Taneček…" autocomplete="off">
+        <button type="button" class="btn-add" id="btn-challenge-add" style="margin-top:10px;background:linear-gradient(135deg,#5c6bc0,#7c4dff);">+ Přidat zkoušku</button>
+      </section>
+
+      <p class="section-title">Zkoušky (<span id="challenge-count">0</span>)</p>
+      <div id="challenge-list"></div>
+      <p id="challenge-empty" style="text-align:center;color:var(--muted);padding:20px;">Přidej zkoušky — pak roztoč kolo v sále</p>
+
+      <button type="button" class="btn-spin" id="btn-spin" disabled>🎡 Zatočit kolem štěstí</button>
+      <div class="last-challenge" id="last-challenge">
+        Poslední vylosovaná zkouška:
+        <strong id="last-challenge-text"></strong>
+      </div>
+    </div>
+  </main>
+
+  <nav class="dock" id="dock">
+    <button type="button" class="dock-btn" data-action="random" title="Náhodný">🎲</button>
+    <button type="button" class="dock-btn primary" data-action="publish">🏆 Zveřejnit</button>
+    <button type="button" class="dock-btn danger" data-action="reset">↺ Nové kolo</button>
+  </nav>
+
+  <style>
+    .person {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .person-top {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+    .chance-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 8px;
+      align-items: center;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .chance-label {
+      font-size: .72rem;
+      color: var(--muted);
+      letter-spacing: .06em;
+    }
+    .chance-label strong {
+      display: block;
+      color: #ce93d8;
+      font-size: 1rem;
+      margin-top: 2px;
+    }
+    .chance-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chance-btn {
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface2);
+      color: var(--text);
+      font-size: 1.2rem;
+      font-weight: 700;
+      touch-action: manipulation;
+    }
+    .chance-val {
+      min-width: 44px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 1rem;
+      color: #ce93d8;
+    }
+    .chance-hint {
+      font-size: .7rem;
+      color: var(--muted);
+      margin: -4px 0 10px;
+      line-height: 1.35;
+    }
+    .person.leader {
+      border-color: rgba(0,230,118,.4);
+      box-shadow: 0 0 0 1px rgba(0,230,118,.1);
+    }
+    .person-info { min-width: 0; }
+    .person-name {
+      font-weight: 700;
+      font-size: 1.05rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .person-meta {
+      font-size: .75rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .person-meta strong { color: var(--accent); font-size: 1rem; }
+    .vote-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .vote-btn {
+      width: 48px;
+      height: 48px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.4rem;
+      font-weight: 700;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+    }
+    .vote-btn.minus {
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .vote-btn.plus {
+      background: var(--accent-dim);
+      color: var(--accent);
+      border: 1px solid rgba(0,230,118,.35);
+    }
+    .vote-btn.del {
+      width: 40px;
+      height: 40px;
+      font-size: 1rem;
+      background: rgba(255,82,82,.12);
+      color: var(--danger);
+      border: 1px solid rgba(255,82,82,.3);
+      margin-left: 2px;
+    }
+    .vote-count {
+      min-width: 36px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 1.25rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dock {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      z-index: 20;
+      display: grid;
+      grid-template-columns: 1fr 1.4fr 1fr;
+      gap: 8px;
+      padding: 10px 12px calc(10px + var(--safe-b));
+      background: rgba(10,14,20,.95);
+      backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+    }
+    .dock-btn {
+      border: none;
+      border-radius: 14px;
+      padding: 14px 8px;
+      font-family: inherit;
+      font-size: .85rem;
+      font-weight: 700;
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      touch-action: manipulation;
+      min-height: 52px;
+    }
+    .dock-btn:active { transform: scale(.97); }
+    .dock-btn.primary {
+      background: linear-gradient(135deg, #00c853, #00e676);
+      color: #041208;
+      border: none;
+      font-size: .9rem;
+    }
+    .dock-btn.danger {
+      background: rgba(255,82,82,.12);
+      color: #ff8a80;
+      border-color: rgba(255,82,82,.35);
+      font-size: .78rem;
+    }
+
+    .preview-toast {
+      position: fixed;
+      left: 16px; right: 16px;
+      bottom: calc(100px + var(--safe-b));
+      z-index: 30;
+      background: var(--surface2);
+      border: 1px solid var(--accent);
+      border-radius: 14px;
+      padding: 14px 16px;
+      text-align: center;
+      font-weight: 700;
+      box-shadow: 0 8px 32px rgba(0,0,0,.5);
+      transform: translateY(120%);
+      opacity: 0;
+      transition: transform .35s cubic-bezier(.34,1.56,.64,1), opacity .25s;
+      pointer-events: none;
+    }
+    .preview-toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  </style>
+
+  <div class="preview-toast" id="preview-toast"></div>
+
+  <script>
+    let state = { athletes: [], winner: null, challenges: [], wheel: { spinId: 0, index: null, result: null } };
+    let tempWinner = null;
+    let toastTimer = null;
+    let activeTab = 'vote';
+
+    const statusEl = document.getElementById('status');
+    const winnerChip = document.getElementById('winner-chip');
+    const listEl = document.getElementById('list');
+    const emptyEl = document.getElementById('empty');
+    const countEl = document.getElementById('count');
+    const previewToast = document.getElementById('preview-toast');
+    const challengeListEl = document.getElementById('challenge-list');
+    const challengeEmptyEl = document.getElementById('challenge-empty');
+    const challengeCountEl = document.getElementById('challenge-count');
+    const btnSpin = document.getElementById('btn-spin');
+    const lastChallengeEl = document.getElementById('last-challenge');
+    const lastChallengeText = document.getElementById('last-challenge-text');
+
+    function normalizeState(s) {
+      if (!Array.isArray(s.athletes)) s.athletes = [];
+      s.athletes.forEach(a => {
+        if (typeof a.chance !== 'number' || isNaN(a.chance)) a.chance = 100;
+        a.chance = Math.max(0, Math.min(1000, Math.round(a.chance)));
+      });
+      if (!Array.isArray(s.challenges)) s.challenges = [];
+      if (!s.wheel || typeof s.wheel !== 'object') s.wheel = { spinId: 0, index: null, result: null };
+      if (typeof s.wheel.spinId !== 'number') s.wheel.spinId = 0;
+      return s;
+    }
+
+    function totalChanceWeight() {
+      return state.athletes.reduce((sum, a) => sum + Math.max(0, a.chance ?? 100), 0);
+    }
+
+    function effectiveChancePercent(a) {
+      const total = totalChanceWeight();
+      if (!total) return 0;
+      return Math.round((Math.max(0, a.chance ?? 100) / total) * 100);
+    }
+
+    function pickWeightedAthlete() {
+      const weights = state.athletes.map(a => Math.max(0, a.chance ?? 100));
+      const total = weights.reduce((s, w) => s + w, 0);
+      if (!total) {
+        return state.athletes[Math.floor(Math.random() * state.athletes.length)];
+      }
+      let r = Math.random() * total;
+      for (let i = 0; i < state.athletes.length; i++) {
+        r -= weights[i];
+        if (r <= 0) return state.athletes[i];
+      }
+      return state.athletes[state.athletes.length - 1];
+    }
+
+    function setStatus(msg, isError) {
+      statusEl.textContent = msg;
+      statusEl.className = isError ? 'error' : '';
+    }
+
+    function showPreview(name) {
+      previewToast.textContent = '🎲 Náhled: ' + name;
+      previewToast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => previewToast.classList.remove('show'), 3500);
+    }
+
+    async function load() {
+      try {
+        const res = await fetch('api/state.php?t=' + Date.now());
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const remote = await res.json();
+        state = normalizeState(remote);
+        if (state.winner) tempWinner = state.winner;
+        render();
+      } catch (e) {
+        setStatus('Chyba načtení: ' + e.message, true);
+      }
+    }
+
+    async function save() {
+      try {
+        const res = await fetch('api/save.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(state)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        setStatus('✓ ' + new Date().toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+      } catch (e) {
+        setStatus('Chyba uložení: ' + e.message, true);
+      }
+    }
+
+    function getLeaderIndex() {
+      if (!state.athletes.length) return -1;
+      let max = -1, idx = -1;
+      state.athletes.forEach((a, i) => {
+        const v = a.votes || 0;
+        if (v > max) { max = v; idx = i; }
+      });
+      return max > 0 ? idx : -1;
+    }
+
+    function renderChallenges() {
+      const list = state.challenges;
+      challengeCountEl.textContent = list.length;
+      challengeEmptyEl.style.display = list.length ? 'none' : 'block';
+      btnSpin.disabled = list.length === 0;
+      challengeListEl.innerHTML = '';
+
+      list.forEach((text, i) => {
+        const row = document.createElement('div');
+        row.className = 'challenge-item';
+        const span = document.createElement('span');
+        span.textContent = text;
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'challenge-del';
+        del.textContent = '×';
+        del.addEventListener('click', () => removeChallenge(i));
+        row.append(span, del);
+        challengeListEl.appendChild(row);
+      });
+
+      if (state.wheel && state.wheel.result) {
+        lastChallengeText.textContent = state.wheel.result;
+        lastChallengeEl.classList.add('show');
+      } else {
+        lastChallengeEl.classList.remove('show');
+      }
+    }
+
+    function render() {
+      const leaderIdx = getLeaderIndex();
+      countEl.textContent = state.athletes.length;
+      emptyEl.style.display = state.athletes.length ? 'none' : 'block';
+      listEl.innerHTML = '';
+      renderChallenges();
+
+      state.athletes.forEach((a, i) => {
+        const card = document.createElement('article');
+        card.className = 'person' + (i === leaderIdx ? ' leader' : '');
+
+        const info = document.createElement('div');
+        info.className = 'person-info';
+        info.innerHTML =
+          '<div class="person-name">' + escapeHtml(a.name) + '</div>' +
+          '<div class="person-meta">Hlasy: <strong>' + (a.votes || 0) + '</strong></div>';
+
+        const bar = document.createElement('div');
+        bar.className = 'vote-bar';
+
+        const minus = document.createElement('button');
+        minus.type = 'button';
+        minus.className = 'vote-btn minus';
+        minus.textContent = '−';
+        minus.addEventListener('click', () => vote(i, -1));
+
+        const count = document.createElement('span');
+        count.className = 'vote-count';
+        count.textContent = a.votes || 0;
+
+        const plus = document.createElement('button');
+        plus.type = 'button';
+        plus.className = 'vote-btn plus';
+        plus.textContent = '+';
+        plus.addEventListener('click', () => vote(i, 1));
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'vote-btn del';
+        del.textContent = '×';
+        del.addEventListener('click', () => removeAt(i));
+
+        bar.append(minus, count, plus, del);
+
+        const top = document.createElement('div');
+        top.className = 'person-top';
+        top.append(info, bar);
+
+        const chanceRow = document.createElement('div');
+        chanceRow.className = 'chance-row';
+        const eff = effectiveChancePercent(a);
+        const label = document.createElement('div');
+        label.className = 'chance-label';
+        label.innerHTML = 'Šance výhry<span><strong>' + eff + ' %</strong> (váha ' + (a.chance ?? 100) + ')</span>';
+
+        const controls = document.createElement('div');
+        controls.className = 'chance-controls';
+        const minusC = document.createElement('button');
+        minusC.type = 'button';
+        minusC.className = 'chance-btn';
+        minusC.textContent = '−';
+        minusC.addEventListener('click', () => adjustChance(i, -5));
+
+        const val = document.createElement('span');
+        val.className = 'chance-val';
+        val.textContent = a.chance ?? 100;
+
+        const plusC = document.createElement('button');
+        plusC.type = 'button';
+        plusC.className = 'chance-btn';
+        plusC.textContent = '+';
+        plusC.addEventListener('click', () => adjustChance(i, 5));
+
+        controls.append(minusC, val, plusC);
+        chanceRow.append(label, controls);
+        card.append(top, chanceRow);
+        listEl.appendChild(card);
+      });
+
+      if (state.winner) {
+        winnerChip.textContent = '🏆 Veřejný výherce: ' + state.winner;
+        winnerChip.classList.add('show');
+      } else {
+        winnerChip.classList.remove('show');
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function add() {
+      const name = document.getElementById('name').value.trim();
+      if (!name) {
+        setStatus('Zadej jméno', true);
+        return;
+      }
+      const votes = parseInt(document.getElementById('votes').value, 10) || 0;
+      state.athletes.push({ name, votes: Math.max(0, votes), chance: 100 });
+      document.getElementById('name').value = '';
+      document.getElementById('votes').value = '0';
+      document.getElementById('name').focus();
+      save();
+      render();
+    }
+
+    function vote(index, delta) {
+      const a = state.athletes[index];
+      if (!a) return;
+      a.votes = Math.max(0, (a.votes || 0) + delta);
+      save();
+      render();
+    }
+
+    function removeAt(index) {
+      if (!confirm('Odebrat „' + state.athletes[index].name + '“?')) return;
+      state.athletes.splice(index, 1);
+      save();
+      render();
+    }
+
+    function adjustChance(index, delta) {
+      const a = state.athletes[index];
+      if (!a) return;
+      a.chance = Math.max(0, Math.min(1000, (a.chance ?? 100) + delta));
+      save();
+      render();
+    }
+
+    function randomWinner() {
+      if (!state.athletes.length) {
+        setStatus('Nejdřív přidej účastníky', true);
+        return;
+      }
+      const picked = pickWeightedAthlete();
+      tempWinner = picked.name;
+      const pct = effectiveChancePercent(picked);
+      showPreview(tempWinner + ' (~' + pct + ' %)');
+      if (navigator.vibrate) navigator.vibrate(30);
+    }
+
+    function publish() {
+      if (!tempWinner) {
+        setStatus('Nejdřív 🎲 náhodný výherce', true);
+        return;
+      }
+      state.winner = tempWinner;
+      save();
+      render();
+      if (navigator.vibrate) navigator.vibrate([30, 50, 30]);
+    }
+
+    function resetRound() {
+      if (!confirm('Nové kolo? Smaže výherce, hlasy i zkoušku v sále.')) return;
+      state.winner = null;
+      tempWinner = null;
+      state.athletes.forEach(a => { a.votes = 0; });
+      state.wheel = {
+        spinId: state.wheel?.spinId || 0,
+        index: null,
+        result: null
+      };
+      save();
+      render();
+      setStatus('Nové kolo — hlasy i zkouška vynulovány');
+      if (navigator.vibrate) navigator.vibrate(20);
+    }
+
+    function addChallenge() {
+      const text = document.getElementById('challenge-input').value.trim();
+      if (!text) {
+        setStatus('Zadej název zkoušky', true);
+        return;
+      }
+      if (!state.challenges) state.challenges = [];
+      state.challenges.push(text);
+      document.getElementById('challenge-input').value = '';
+      save();
+      render();
+    }
+
+    function removeChallenge(index) {
+      state.challenges.splice(index, 1);
+      save();
+      render();
+    }
+
+    function spinWheel() {
+      if (!state.challenges.length) {
+        setStatus('Přidej aspoň jednu zkoušku', true);
+        return;
+      }
+      const idx = Math.floor(Math.random() * state.challenges.length);
+      state.wheel = {
+        spinId: (state.wheel?.spinId || 0) + 1,
+        index: idx,
+        result: state.challenges[idx]
+      };
+      save();
+      render();
+      showPreview('🎡 Kolo: ' + state.wheel.result);
+      setStatus('Kolo roztočeno v sále!');
+      if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.tab === tab);
+      });
+      document.getElementById('panel-vote').classList.toggle('active', tab === 'vote');
+      document.getElementById('panel-challenges').classList.toggle('active', tab === 'challenges');
+      document.body.classList.toggle('tab-challenges', tab === 'challenges');
+    }
+
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('btn-add').addEventListener('click', add);
+    document.getElementById('btn-challenge-add').addEventListener('click', addChallenge);
+    document.getElementById('challenge-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') addChallenge();
+    });
+    btnSpin.addEventListener('click', spinWheel);
+    document.getElementById('name').addEventListener('keydown', e => {
+      if (e.key === 'Enter') add();
+    });
+
+    document.getElementById('dock').addEventListener('click', e => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      if (action === 'random') randomWinner();
+      if (action === 'publish') publish();
+      if (action === 'reset') resetRound();
+    });
+
+    load();
+    setInterval(load, 4000);
+  </script>
+</body>
+</html>

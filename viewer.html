@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>1xDEP — LIVE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #060a12;
+      --panel: #0d1524;
+      --accent: #00e676;
+      --accent2: #ff3d00;
+      --gold: #ffc400;
+      --text: #f0f4ff;
+      --muted: #6b7a99;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .bg-glow {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(0,230,118,.18), transparent 55%),
+        radial-gradient(ellipse 60% 40% at 100% 100%, rgba(255,61,0,.12), transparent 50%),
+        radial-gradient(ellipse 50% 40% at 0% 80%, rgba(0,150,255,.1), transparent 50%);
+      animation: bgPulse 6s ease-in-out infinite alternate;
+    }
+    @keyframes bgPulse {
+      from { opacity: .7; }
+      to { opacity: 1; }
+    }
+    .scanline {
+      position: fixed; inset: 0; pointer-events: none; z-index: 1;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,.03) 2px, rgba(0,0,0,.03) 4px);
+    }
+    .wrap {
+      position: relative; z-index: 2;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: clamp(12px, 2vh, 28px) clamp(16px, 3vw, 48px);
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      margin-bottom: clamp(8px, 1.5vh, 20px);
+    }
+    .logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(2.5rem, 6vw, 4.5rem);
+      letter-spacing: .12em;
+      background: linear-gradient(135deg, var(--accent), #69f0ae);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: drop-shadow(0 0 24px rgba(0,230,118,.4));
+    }
+    .live-badge {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(255,61,0,.15);
+      border: 1px solid rgba(255,61,0,.5);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: clamp(.75rem, 1.5vw, 1rem);
+      letter-spacing: .15em;
+      color: #ff6e40;
+    }
+    .live-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #ff3d00;
+      box-shadow: 0 0 12px #ff3d00;
+      animation: blink 1s step-end infinite;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .rivalry {
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: clamp(8px, 2vw, 24px);
+      margin-bottom: clamp(12px, 2vh, 24px);
+      min-height: clamp(100px, 18vh, 160px);
+    }
+    .rivalry.hidden { display: none; }
+    .fighter {
+      background: var(--panel);
+      border-radius: 16px;
+      padding: clamp(12px, 2vh, 20px);
+      border: 2px solid transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transition: transform .4s cubic-bezier(.34,1.56,.64,1), border-color .3s, box-shadow .3s;
+    }
+    .fighter.leading {
+      border-color: var(--accent);
+      box-shadow: 0 0 40px rgba(0,230,118,.25);
+      transform: scale(1.03);
+    }
+    .fighter.chasing {
+      border-color: rgba(255,61,0,.5);
+      box-shadow: 0 0 30px rgba(255,61,0,.15);
+    }
+    .fighter-label {
+      font-size: .7rem;
+      letter-spacing: .2em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .fighter-name {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(1.4rem, 3.5vw, 2.4rem);
+      letter-spacing: .06em;
+      line-height: 1.1;
+      word-break: break-word;
+    }
+    .fighter-votes {
+      font-size: clamp(2.5rem, 7vw, 4.5rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .fighter.leading .fighter-votes { color: var(--accent); }
+    .fighter.chasing .fighter-votes { color: #ff8a65; }
+    .vs-text {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      color: var(--accent2);
+      animation: vsPulse 1s ease-in-out infinite;
+    }
+    @keyframes vsPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+    .vs-core { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+    .gap-pill {
+      background: rgba(255,196,0,.15);
+      border: 1px solid rgba(255,196,0,.4);
+      color: var(--gold);
+      font-weight: 800;
+      font-size: clamp(.65rem, 1.2vw, .85rem);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .board { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+    .board-title {
+      font-size: .75rem;
+      letter-spacing: .25em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .board-scroll {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(6px, 1vh, 10px);
+    }
+    .row {
+      display: grid;
+      grid-template-columns: clamp(36px, 5vw, 52px) 1fr clamp(48px, 8vw, 72px);
+      align-items: center;
+      gap: clamp(8px, 1.5vw, 16px);
+      background: var(--panel);
+      border-radius: 12px;
+      padding: clamp(8px, 1.2vh, 14px) clamp(10px, 1.5vw, 18px);
+      border: 1px solid rgba(255,255,255,.06);
+      position: relative;
+      overflow: hidden;
+    }
+    .row.rank-1 { border-color: rgba(255,196,0,.5); box-shadow: 0 4px 24px rgba(255,196,0,.12); }
+    .row.rank-2 { border-color: rgba(192,192,192,.25); }
+    .row.rank-3 { border-color: rgba(205,127,50,.25); }
+    .row.bump { animation: bump .45s ease; }
+    @keyframes bump {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.015); }
+      100% { transform: scale(1); }
+    }
+    .row-bar {
+      position: absolute; left: 0; top: 0; bottom: 0;
+      background: linear-gradient(90deg, rgba(0,230,118,.22), rgba(0,230,118,.04));
+      transition: width .7s cubic-bezier(.22,1,.36,1);
+      z-index: 0;
+    }
+    .row.rank-1 .row-bar { background: linear-gradient(90deg, rgba(255,196,0,.28), rgba(255,196,0,.05)); }
+    .row > * { position: relative; z-index: 1; }
+    .rank-num {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(1.4rem, 3vw, 2rem);
+      text-align: center;
+      color: var(--muted);
+    }
+    .row.rank-1 .rank-num { color: var(--gold); }
+    .row.rank-2 .rank-num { color: #c0c0c0; }
+    .row.rank-3 .rank-num { color: #cd7f32; }
+    .row-name {
+      font-weight: 600;
+      font-size: clamp(1rem, 2.2vw, 1.5rem);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .row-votes {
+      font-weight: 800;
+      font-size: clamp(1.2rem, 2.8vw, 2rem);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+    }
+    .row.rank-1 .row-votes { color: var(--gold); }
+
+    .winner-overlay {
+      position: fixed; inset: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(0,0,0,.8);
+      backdrop-filter: blur(10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .5s;
+    }
+    .winner-overlay.show { opacity: 1; }
+    .winner-card {
+      text-align: center;
+      transform: scale(.6);
+      opacity: 0;
+      transition: transform .55s cubic-bezier(.34,1.56,.64,1), opacity .4s;
+    }
+    .winner-overlay.show .winner-card { transform: scale(1); opacity: 1; }
+    .winner-crown { font-size: clamp(4rem, 12vw, 8rem); animation: crownBounce 1s ease-in-out infinite; }
+    @keyframes crownBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    .winner-label { letter-spacing: .4em; color: var(--gold); font-size: .9rem; margin-top: 8px; }
+    .winner-name {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(3rem, 10vw, 7rem);
+      letter-spacing: .08em;
+      background: linear-gradient(180deg, #fff 20%, var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1.1;
+      padding: 0 20px;
+      word-break: break-word;
+    }
+    .winner-sub { color: var(--muted); margin-top: 12px; }
+    #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 99; }
+
+    .challenge-banner {
+      flex-shrink: 0;
+      margin-bottom: clamp(8px, 1.5vh, 16px);
+      padding: clamp(10px, 1.5vh, 16px) clamp(14px, 2vw, 24px);
+      background: linear-gradient(135deg, rgba(124,77,255,.25), rgba(224,64,251,.15));
+      border: 1px solid rgba(186,104,255,.45);
+      border-radius: 14px;
+      text-align: center;
+      display: none;
+    }
+    .challenge-banner.show { display: block; animation: bannerIn .5s ease; }
+    @keyframes bannerIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .challenge-banner .cb-label {
+      font-size: .7rem;
+      letter-spacing: .25em;
+      color: #ce93d8;
+      text-transform: uppercase;
+    }
+    .challenge-banner .cb-text {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(1.6rem, 4vw, 2.8rem);
+      letter-spacing: .06em;
+      margin-top: 4px;
+      color: #fff;
+    }
+
+    .wheel-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(4,8,16,.92);
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .4s;
+    }
+    .wheel-overlay.show { opacity: 1; pointer-events: auto; }
+    .wheel-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      letter-spacing: .15em;
+      color: #e040fb;
+      margin-bottom: clamp(16px, 3vh, 32px);
+      text-shadow: 0 0 30px rgba(224,64,251,.5);
+    }
+    .wheel-wrap {
+      position: relative;
+      width: min(88vw, 88vh, 520px);
+      height: min(88vw, 88vh, 520px);
+    }
+    #wheel-canvas { display: block; border-radius: 50%; box-shadow: 0 0 60px rgba(124,77,255,.35); }
+    .wheel-pointer {
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0; height: 0;
+      border-left: 18px solid transparent;
+      border-right: 18px solid transparent;
+      border-top: 36px solid #ffc400;
+      filter: drop-shadow(0 0 12px rgba(255,196,0,.8));
+      z-index: 5;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-glow"></div>
+  <div class="scanline"></div>
+
+  <div class="wrap">
+    <header>
+      <div class="logo">1xDEP</div>
+      <div class="live-badge"><span class="live-dot"></span> LIVE</div>
+    </header>
+
+    <div class="challenge-banner" id="challenge-banner">
+      <div class="cb-label">Aktuální zkouška</div>
+      <div class="cb-text" id="challenge-text"></div>
+    </div>
+
+    <section class="rivalry hidden" id="rivalry">
+      <div class="fighter" id="fighter-a">
+        <span class="fighter-label">#1</span>
+        <span class="fighter-name" id="name-a">—</span>
+        <span class="fighter-votes" id="votes-a">0</span>
+      </div>
+      <div class="vs-core">
+        <span class="vs-text">VS</span>
+        <span class="gap-pill" id="gap-pill">+0</span>
+      </div>
+      <div class="fighter" id="fighter-b">
+        <span class="fighter-label">#2</span>
+        <span class="fighter-name" id="name-b">—</span>
+        <span class="fighter-votes" id="votes-b">0</span>
+      </div>
+    </section>
+
+    <section class="board">
+      <div class="board-title">Žebříček</div>
+      <div class="board-scroll" id="board"></div>
+    </section>
+  </div>
+
+  <div class="winner-overlay" id="winner-overlay">
+    <div class="winner-card">
+      <div class="winner-crown">🏆</div>
+      <div class="winner-label">VÍTĚZ</div>
+      <div class="winner-name" id="winner-name"></div>
+      <p class="winner-sub">Gratulujeme!</p>
+    </div>
+  </div>
+
+  <div class="wheel-overlay" id="wheel-overlay">
+    <div class="wheel-title">🎡 Kolo štěstí</div>
+    <div class="wheel-wrap">
+      <div class="wheel-pointer"></div>
+      <canvas id="wheel-canvas"></canvas>
+    </div>
+    <p class="winner-sub" id="wheel-status" style="margin-top:24px;font-size:1.1rem;"></p>
+  </div>
+
+  <canvas id="confetti"></canvas>
+
+  <script>
+    let state = { athletes: [], winner: null, challenges: [], wheel: { spinId: 0 } };
+    let prevVotes = {};
+    let prevWinner = null;
+    let lastSpinId = 0;
+    let wheelReady = false;
+    let wheelRotation = 0;
+    let wheelAnimating = false;
+    let confettiRAF = null;
+
+    const board = document.getElementById('board');
+    const rivalry = document.getElementById('rivalry');
+    const overlay = document.getElementById('winner-overlay');
+    const winnerNameEl = document.getElementById('winner-name');
+    const challengeBanner = document.getElementById('challenge-banner');
+    const challengeText = document.getElementById('challenge-text');
+    const wheelOverlay = document.getElementById('wheel-overlay');
+    const wheelCanvas = document.getElementById('wheel-canvas');
+    const wheelStatus = document.getElementById('wheel-status');
+    const wctx = wheelCanvas.getContext('2d');
+
+    async function load() {
+      try {
+        const res = await fetch('api/state.php?t=' + Date.now());
+        if (!res.ok) return;
+        const next = await res.json();
+        if (!Array.isArray(next.athletes)) next.athletes = [];
+        if (!Array.isArray(next.challenges)) next.challenges = [];
+        if (!next.wheel) next.wheel = { spinId: 0 };
+        handleWheel(next);
+        render(next);
+        state = next;
+      } catch (e) {}
+    }
+
+    function render(next) {
+      const sorted = [...next.athletes].sort((a, b) => (b.votes || 0) - (a.votes || 0));
+      const maxVotes = Math.max(1, ...sorted.map(a => a.votes || 0));
+      renderRivalry(sorted);
+      renderBoard(sorted, maxVotes);
+      renderWinner(next.winner);
+      renderChallengeBanner(next.wheel?.result);
+    }
+
+    function renderChallengeBanner(result) {
+      if (result && !wheelAnimating) {
+        challengeText.textContent = result;
+        challengeBanner.classList.add('show');
+      } else if (!wheelAnimating) {
+        challengeBanner.classList.remove('show');
+        challengeText.textContent = '';
+      }
+    }
+
+    const WHEEL_COLORS = ['#00e676', '#ff3d00', '#ffc400', '#2979ff', '#e040fb', '#00bcd4', '#ff6d00', '#76ff03'];
+
+    function drawWheel(challenges, rotationDeg) {
+      const wrap = wheelCanvas.parentElement;
+      const size = wrap.clientWidth;
+      const dpr = window.devicePixelRatio || 1;
+      wheelCanvas.width = size * dpr;
+      wheelCanvas.height = size * dpr;
+      wheelCanvas.style.width = size + 'px';
+      wheelCanvas.style.height = size + 'px';
+      wctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const cx = size / 2;
+      const cy = size / 2;
+      const r = size / 2 - 8;
+      const n = challenges.length;
+      if (n === 0) return;
+
+      wctx.clearRect(0, 0, size, size);
+      wctx.save();
+      wctx.translate(cx, cy);
+      wctx.rotate((rotationDeg * Math.PI) / 180);
+
+      const seg = (2 * Math.PI) / n;
+      for (let i = 0; i < n; i++) {
+        wctx.beginPath();
+        wctx.moveTo(0, 0);
+        wctx.arc(0, 0, r, -Math.PI / 2 + i * seg, -Math.PI / 2 + (i + 1) * seg);
+        wctx.closePath();
+        wctx.fillStyle = WHEEL_COLORS[i % WHEEL_COLORS.length];
+        wctx.fill();
+        wctx.strokeStyle = 'rgba(0,0,0,.35)';
+        wctx.lineWidth = 2;
+        wctx.stroke();
+
+        wctx.save();
+        wctx.rotate(-Math.PI / 2 + i * seg + seg / 2);
+        wctx.textAlign = 'right';
+        wctx.fillStyle = '#fff';
+        wctx.font = 'bold ' + Math.max(12, Math.min(18, 280 / n)) + 'px Outfit, sans-serif';
+        wctx.shadowColor = 'rgba(0,0,0,.6)';
+        wctx.shadowBlur = 4;
+        const label = challenges[i].length > 14 ? challenges[i].slice(0, 12) + '…' : challenges[i];
+        wctx.fillText(label, r - 16, 5);
+        wctx.restore();
+      }
+
+      wctx.beginPath();
+      wctx.arc(0, 0, r * 0.12, 0, Math.PI * 2);
+      wctx.fillStyle = '#141b26';
+      wctx.fill();
+      wctx.strokeStyle = '#ffc400';
+      wctx.lineWidth = 4;
+      wctx.stroke();
+      wctx.restore();
+    }
+
+    function handleWheel(next) {
+      const spinId = next.wheel?.spinId || 0;
+      if (!wheelReady) {
+        lastSpinId = spinId;
+        wheelReady = true;
+        if (next.wheel?.result) renderChallengeBanner(next.wheel.result);
+        return;
+      }
+      if (spinId <= lastSpinId || wheelAnimating) return;
+      if (!next.challenges?.length || next.wheel.index == null) return;
+
+      lastSpinId = spinId;
+      runWheelSpin(next.challenges, next.wheel.index, next.wheel.result);
+    }
+
+    function runWheelSpin(challenges, targetIndex, resultText) {
+      wheelAnimating = true;
+      challengeBanner.classList.remove('show');
+      wheelOverlay.classList.add('show');
+      wheelStatus.textContent = 'Točí se…';
+
+      const n = challenges.length;
+      const spins = 5 + Math.floor(Math.random() * 3);
+
+      const segDeg = 360 / n;
+      const targetAngle = 360 - (targetIndex + 0.5) * segDeg;
+      const currentMod = ((wheelRotation % 360) + 360) % 360;
+      let add = targetAngle - currentMod;
+      if (add <= 0) add += 360;
+      const endRotation = wheelRotation + spins * 360 + add;
+      const startRot = wheelRotation;
+      const duration = 5200;
+      const start = performance.now();
+
+      function frame(now) {
+        const t = Math.min(1, (now - start) / duration);
+        const ease = 1 - Math.pow(1 - t, 4);
+        const rot = startRot + (endRotation - startRot) * ease;
+        drawWheel(challenges, rot);
+        if (t < 1) {
+          requestAnimationFrame(frame);
+        } else {
+          wheelRotation = endRotation;
+          wheelAnimating = false;
+          wheelStatus.textContent = '';
+          challengeText.textContent = resultText;
+          challengeBanner.classList.add('show');
+          startConfetti();
+          setTimeout(() => {
+            wheelOverlay.classList.remove('show');
+          }, 3500);
+        }
+      }
+      drawWheel(challenges, startRot);
+      requestAnimationFrame(frame);
+    }
+
+    window.addEventListener('resize', () => {
+      if (state.challenges?.length) drawWheel(state.challenges, wheelRotation % 360);
+    });
+
+    function renderRivalry(sorted) {
+      if (sorted.length < 2) {
+        rivalry.classList.add('hidden');
+        return;
+      }
+      rivalry.classList.remove('hidden');
+      const [a, b] = sorted;
+      const va = a.votes || 0;
+      const vb = b.votes || 0;
+      const gap = va - vb;
+
+      document.getElementById('name-a').textContent = a.name;
+      document.getElementById('name-b').textContent = b.name;
+      setNum(document.getElementById('votes-a'), va);
+      setNum(document.getElementById('votes-b'), vb);
+
+      const fa = document.getElementById('fighter-a');
+      const fb = document.getElementById('fighter-b');
+      fa.className = 'fighter' + (gap >= 0 ? ' leading' : ' chasing');
+      fb.className = 'fighter' + (gap <= 0 ? ' leading' : ' chasing');
+
+      const pill = document.getElementById('gap-pill');
+      if (gap === 0) pill.textContent = 'REMÍZA!';
+      else if (gap > 0) pill.textContent = '+' + gap + ' náskok';
+      else pill.textContent = '+' + (-gap) + ' náskok';
+    }
+
+    function renderBoard(sorted, maxVotes) {
+      board.innerHTML = '';
+      sorted.forEach((a, i) => {
+        const rank = i + 1;
+        const votes = a.votes || 0;
+        const pct = (votes / maxVotes) * 100;
+        const row = document.createElement('div');
+        row.className = 'row' + (rank <= 3 ? ' rank-' + rank : '');
+        row.dataset.name = a.name;
+
+        const bar = document.createElement('div');
+        bar.className = 'row-bar';
+        bar.style.width = pct + '%';
+
+        const num = document.createElement('span');
+        num.className = 'rank-num';
+        num.textContent = rank;
+
+        const name = document.createElement('span');
+        name.className = 'row-name';
+        name.textContent = a.name;
+
+        const v = document.createElement('span');
+        v.className = 'row-votes';
+        setNum(v, votes);
+
+        if (prevVotes[a.name] !== undefined && prevVotes[a.name] !== votes) {
+          row.classList.add('bump');
+        }
+        prevVotes[a.name] = votes;
+
+        row.append(bar, num, name, v);
+        board.appendChild(row);
+      });
+    }
+
+    function setNum(el, target) {
+      const cur = parseInt(el.textContent, 10) || 0;
+      if (cur === target) { el.textContent = target; return; }
+      let step = 0;
+      const steps = 6;
+      const diff = target - cur;
+      const go = () => {
+        step++;
+        el.textContent = Math.round(cur + diff * step / steps);
+        if (step < steps) requestAnimationFrame(go);
+        else el.textContent = target;
+      };
+      go();
+    }
+
+    function renderWinner(winner) {
+      if (winner) {
+        winnerNameEl.textContent = winner;
+        overlay.classList.add('show');
+        if (prevWinner !== winner) startConfetti();
+      } else {
+        overlay.classList.remove('show');
+        stopConfetti();
+      }
+      prevWinner = winner;
+    }
+
+    const canvas = document.getElementById('confetti');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function startConfetti() {
+      stopConfetti();
+      const colors = ['#00e676', '#ffc400', '#ff3d00', '#fff', '#69f0ae'];
+      particles = Array.from({ length: 100 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 200,
+        w: 6 + Math.random() * 8,
+        h: 4 + Math.random() * 6,
+        vx: (Math.random() - .5) * 4,
+        vy: 2 + Math.random() * 5,
+        rot: Math.random() * 360,
+        vr: (Math.random() - .5) * 12,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        life: 1
+      }));
+      function frame() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = 0;
+        particles.forEach(p => {
+          p.x += p.vx; p.y += p.vy; p.vy += .08; p.rot += p.vr; p.life -= .005;
+          if (p.life <= 0 || p.y > canvas.height + 40) return;
+          alive++;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot * Math.PI / 180);
+          ctx.globalAlpha = Math.min(1, p.life * 2);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        if (alive > 0) confettiRAF = requestAnimationFrame(frame);
+      }
+      frame();
+    }
+
+    function stopConfetti() {
+      if (confettiRAF) cancelAnimationFrame(confettiRAF);
+      confettiRAF = null;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles = [];
+    }
+
+    setInterval(load, 1200);
+    load();
+  </script>
+</body>
+</html>

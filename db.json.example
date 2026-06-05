@@ -1,0 +1,10 @@
+{
+    "athletes": [],
+    "winner": null,
+    "challenges": [],
+    "wheel": {
+        "spinId": 0,
+        "index": null,
+        "result": null
+    }
+}
